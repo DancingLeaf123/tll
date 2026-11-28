@@ -63,7 +63,7 @@ async def access_token_view(user_id: int = Depends(auth_handler.auth_access_depe
     return {"detail": "accesstoken验证成功！", 'user_id': user_id}
 
 
-@router.get('refresh/token')
+@router.get('/refresh/token')
 async def refresh_token_view(user_id: int = Depends(auth_handler.auth_refresh_dependency)):
     access_token = auth_handler.encode_update_token(user_id)
     return access_token
