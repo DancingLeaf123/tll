@@ -24,7 +24,7 @@ class AuthHandler(metaclass=SingletonMeta):
     def _encode_token(self, user_id: int, type: TokenTypeEnum):
         payload = dict(
             iss=user_id,
-            sub=int(type.value)
+            sub=str(type.value)
         )
         to_encode = payload.copy()
         if type == TokenTypeEnum.ACCESS_TOKEN:
@@ -55,7 +55,8 @@ class AuthHandler(metaclass=SingletonMeta):
         # ACCESS TOKEN：不可用（过期，或有问题），都用403错误
         try:
             payload = jwt.decode(token, self.secret, algorithms=['HS256'])
-            if payload['sub'] != int(TokenTypeEnum.ACCESS_TOKEN.value):
+            print('payload:', payload)
+            if payload['sub'] != str(TokenTypeEnum.ACCESS_TOKEN.value):
                 raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail='Token类型错误！')
             return payload['iss']
         except jwt.ExpiredSignatureError:
@@ -67,7 +68,7 @@ class AuthHandler(metaclass=SingletonMeta):
         # REFRESH TOKEN：不可用（过期，或有问题），都用401错误
         try:
             payload = jwt.decode(token, self.secret, algorithms=['HS256'])
-            if payload['sub'] != int(TokenTypeEnum.REFRESH_TOKEN.value):
+            if payload['sub'] != str(TokenTypeEnum.REFRESH_TOKEN.value):
                 raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail='Token类型错误！')
             return payload['iss']
         except jwt.ExpiredSignatureError:

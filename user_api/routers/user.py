@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 import string
 import random
 from utils.cache import TLLRedis
@@ -57,3 +57,13 @@ async def login(data: LoginModel):
             'access_token': tokens['access_token'],
             'refresh_token': tokens['refresh_token']
         }
+        
+@router.get('/access/token')
+async def access_token_view(user_id: int = Depends(auth_handler.auth_access_dependency)):
+    return {"detail": "accesstoken验证成功！", 'user_id': user_id}
+
+
+@router.get('refresh/token')
+async def refresh_token_view(user_id: int = Depends(auth_handler.auth_refresh_dependency)):
+    access_token = auth_handler.encode_update_token(user_id)
+    return access_token
