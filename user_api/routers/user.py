@@ -3,7 +3,7 @@ import string
 import random
 from utils.cache import TLLRedis
 from schemas.response import ResultModel
-from schemas.request import LoginModel
+from schemas.request import LoginModel, UpdateUsernameModel
 from google.protobuf.json_format import MessageToDict
 import grpc
 from protos import user_pb2, user_pb2_grpc
@@ -67,3 +67,17 @@ async def access_token_view(user_id: int = Depends(auth_handler.auth_access_depe
 async def refresh_token_view(user_id: int = Depends(auth_handler.auth_refresh_dependency)):
     access_token = auth_handler.encode_update_token(user_id)
     return access_token
+
+@router.put('/update/username', response_model=ResultModel)
+async def update_username(data: UpdateUsernameModel,user_id: int=Depends(auth_handler.auth_access_dependency)):
+    username = data.username
+    async with grpc.aio.insecure_channel('127.0.0.1:5001') as channel:
+        stub = user_pb2_grpc.UserStub(channel)
+        request = user_pb2.UsernameRequest(username=username, id=int(user_id))
+        try:
+            await stub.UpdateUsername(request)
+        except grpc.RpcError as e:
+            print(e.code())
+            print(e.details())
+            raise HTTPException(status_code=400, detail=e.details())
+        return ResultModel()
