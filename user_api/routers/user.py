@@ -8,6 +8,7 @@ from google.protobuf.json_format import MessageToDict
 import grpc
 from services.protos import user_pb2, user_pb2_grpc
 from utils.auth import AuthHandler
+from services.user import UserServiceClient
 
 router = APIRouter(prefix='/user', tags=['用户'])
 
@@ -16,6 +17,7 @@ router = APIRouter(prefix='/user', tags=['用户'])
 _sms_sender = None
 tll_redis = TLLRedis()
 auth_handler = AuthHandler()
+user_service_client = UserServiceClient()
 
 def get_sms_sender():
     global _sms_sender
@@ -45,18 +47,25 @@ async def login(data: LoginModel):
     cached_code = await tll_redis.get_sms_code(mobile)
     if code != cached_code:
         raise HTTPException(status_code=400, detail='验证码错误！')
-    async with grpc.aio.insecure_channel('127.0.0.1:5001') as channel:
-        stub = user_pb2_grpc.UserStub(channel)
-        request = user_pb2.MobileRequest()
-        request.mobile = mobile
-        response = await stub.GetOrCreateUserByMobile(request)
-        user = MessageToDict(response.user)
-        tokens = auth_handler.encode_login_token(user['id'])
-        return {
-            'user': user,
-            'access_token': tokens['access_token'],
-            'refresh_token': tokens['refresh_token']
-        }
+    # async with grpc.aio.insecure_channel('127.0.0.1:5001') as channel:
+    #     stub = user_pb2_grpc.UserStub(channel)
+    #     request = user_pb2.MobileRequest()
+    #     request.mobile = mobile
+    #     response = await stub.GetOrCreateUserByMobile(request)
+    #     user = MessageToDict(response.user)
+    #     tokens = auth_handler.encode_login_token(user['id'])
+    #     return {
+    #         'user': user,
+    #         'access_token': tokens['access_token'],
+    #         'refresh_token': tokens['refresh_token']
+    #     }
+    user = await user_service_client.get_or_create_by_mobile(mobile)
+    tokens = auth_handler.encode_login_token(user.id)
+    return {
+        'user': MessageToDict(user),
+        'access_token': tokens['access_token'],
+        'refresh_token': tokens['refresh_token']
+    }
         
 @router.get('/access/token')
 async def access_token_view(user_id: int = Depends(auth_handler.auth_access_dependency)):
@@ -71,13 +80,15 @@ async def refresh_token_view(user_id: int = Depends(auth_handler.auth_refresh_de
 @router.put('/update/username', response_model=ResultModel)
 async def update_username(data: UpdateUsernameModel,user_id: int=Depends(auth_handler.auth_access_dependency)):
     username = data.username
-    async with grpc.aio.insecure_channel('127.0.0.1:5001') as channel:
-        stub = user_pb2_grpc.UserStub(channel)
-        request = user_pb2.UsernameRequest(username=username, id=int(user_id))
-        try:
-            await stub.UpdateUsername(request)
-        except grpc.RpcError as e:
-            print(e.code())
-            print(e.details())
-            raise HTTPException(status_code=400, detail=e.details())
-        return ResultModel()
+    # async with grpc.aio.insecure_channel('127.0.0.1:5001') as channel:
+    #     stub = user_pb2_grpc.UserStub(channel)
+    #     request = user_pb2.UsernameRequest(username=username, id=int(user_id))
+    #     try:
+    #         await stub.UpdateUsername(request)
+    #     except grpc.RpcError as e:
+    #         print(e.code())
+    #         print(e.details())
+    #         raise HTTPException(status_code=400, detail=e.details())
+    #     return ResultModel()
+    await user_service_client.update_username(user_id, username)
+    return ResultModel()
