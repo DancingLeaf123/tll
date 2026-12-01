@@ -6,7 +6,7 @@ from schemas.response import ResultModel
 from schemas.request import LoginModel, UpdateUsernameModel
 from google.protobuf.json_format import MessageToDict
 import grpc
-from protos import user_pb2, user_pb2_grpc
+from services.protos import user_pb2, user_pb2_grpc
 from utils.auth import AuthHandler
 
 router = APIRouter(prefix='/user', tags=['用户'])
