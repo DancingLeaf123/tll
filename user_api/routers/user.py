@@ -1,9 +1,9 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, UploadFile
 import string
 import random
 from utils.cache import TLLRedis
-from schemas.response import ResultModel
-from schemas.request import LoginModel, UpdateUsernameModel
+from schemas.response import ResultModel, LoginedModel, UserModel, UpdatedAvatarModel
+from schemas.request import LoginModel, UpdateUsernameModel, UpdatePasswordModel
 from google.protobuf.json_format import MessageToDict
 import grpc
 from services.protos import user_pb2, user_pb2_grpc
@@ -92,3 +92,29 @@ async def update_username(data: UpdateUsernameModel,user_id: int=Depends(auth_ha
     #     return ResultModel()
     await user_service_client.update_username(user_id, username)
     return ResultModel()
+
+@router.put('/update/password', response_model=ResultModel)
+async def update_password(data: UpdatePasswordModel,user_id: int=Depends(auth_handler.auth_access_dependency)):
+    password = data.password
+    await user_service_client.update_password(user_id, password)
+    return ResultModel()
+
+
+@router.post('/update/avatar', response_model=UpdatedAvatarModel)
+async def update_avatar(
+        file: UploadFile,
+        user_id: int=Depends(auth_handler.auth_access_dependency)
+):
+    file_url = await oss_upload_image(file)
+    if file_url:
+        await user_service_client.update_avatar(user_id, file_url)
+        return {'file_url': file_url}
+    else:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail='头像上传失败！')
+
+
+# 产品设计：当前登录的用户，不能查看其他用户的信息
+@router.get('/mine', response_model=UserModel)
+async def get_mine_info(user_id: int=Depends(auth_handler.auth_access_dependency)):
+    user = user_service_client.get_user_by_id(user_id)
+    return user

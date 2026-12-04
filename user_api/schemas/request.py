@@ -7,3 +7,22 @@ class LoginModel(BaseModel):
     
 class UpdateUsernameModel(BaseModel):
     username: str
+    
+
+class UpdatePasswordModel(BaseModel):
+    password: str
+
+
+class CreateAddressModel(BaseModel):
+    realname: str
+    mobile: str
+    region: str
+    detail: str
+
+
+class DeleteAddressModel(BaseModel):
+    id: str
+
+
+class UpdateAddressModel(CreateAddressModel):
+    id: str
